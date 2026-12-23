@@ -29,6 +29,7 @@ class Settings:
     amount_tolerance: float = 0.01  # relative difference for "near-equal" amounts (1 percent)
     min_score: int = 50
     far_days: int = 25            # dates further apart than this lower the score unless numbers match
+    recurring_min: int = 4        # a vendor amount on this many different invoice numbers is a recurring charge
 
 
 @dataclass
@@ -43,6 +44,16 @@ def normalise_number(text: str) -> str:
     """Upper case, drop spaces and punctuation such as dashes, and drop leading zeros of each number."""
     s = re.sub(r"[^0-9A-Za-z]", "", text).upper()
     return re.sub(r"(?<![0-9])0+(?=[0-9])", "", s)
+
+
+def normalise_number_by_part(text: str) -> str:
+    """Drop leading zeros of each part before removing punctuation, so 2026-0045 and 2026-45 match.
+
+    normalise_number removes punctuation first, which joins 2026 and 0045 into one
+    number and keeps the zeros. Two numbers count as the same when either form matches.
+    """
+    s = re.sub(r"(?<![0-9])0+(?=[0-9])", "", text)
+    return re.sub(r"[^0-9A-Za-z]", "", s).upper()
 
 
 def normalise_vendor(text: str) -> str:
@@ -66,11 +77,13 @@ def read_invoices(path: str | Path) -> list[Invoice]:
     return out
 
 
-def score_pair(a: Invoice, b: Invoice, s: Settings) -> Pair:
+def score_pair(a: Invoice, b: Invoice, s: Settings, recurring: int = 0) -> Pair:
     """Score 0-100 from invoice number, amount and date signals.
 
     Number: same 50, similar 25. Amount: same 35, near-equal 20.
-    Date: same day 20, within `days` 15. Dates more than `far_days` apart take
+    Date: same day 20, within `days` 15. When `recurring` is set (the number of
+    invoice numbers this vendor has at this amount), the same amount adds nothing
+    unless the numbers are also the same. Dates more than `far_days` apart take
     off 20 when the numbers are not the same, because recurring charges often
     have the same amount and sequential numbers.
     """
@@ -80,7 +93,7 @@ def score_pair(a: Invoice, b: Invoice, s: Settings) -> Pair:
     if a.invoice_number == b.invoice_number:
         score, same_number = 50, True
         reasons.append("same invoice number")
-    elif na and na == nb:
+    elif na and (na == nb or normalise_number_by_part(a.invoice_number) == normalise_number_by_part(b.invoice_number)):
         score, same_number = 50, True
         reasons.append("same invoice number after normalising")
     else:
@@ -89,7 +102,10 @@ def score_pair(a: Invoice, b: Invoice, s: Settings) -> Pair:
             score += 25
             reasons.append(f"similar invoice numbers (ratio {ratio:.2f})")
 
-    if a.amount == b.amount:
+    if a.amount == b.amount and recurring and not same_number:
+        # Rent, a weekly service or several sites billed alike: the same amount is expected.
+        reasons.append(f"same amount, not counted: this vendor has it on {recurring} invoice numbers")
+    elif a.amount == b.amount:
         score += 35
         reasons.append("same amount")
     else:
@@ -120,8 +136,12 @@ def find_duplicates(invoices: list[Invoice], s: Settings | None = None) -> list[
         by_vendor[normalise_vendor(inv.vendor)].append(inv)
     pairs = []
     for group in by_vendor.values():
+        numbers: dict[float, set[str]] = defaultdict(set)
+        for inv in group:
+            numbers[inv.amount].add(normalise_number(inv.invoice_number))
         for a, b in combinations(group, 2):
-            p = score_pair(a, b, s)
+            n = len(numbers[a.amount])
+            p = score_pair(a, b, s, n if 0 < s.recurring_min <= n else 0)
             if p.score >= s.min_score:
                 pairs.append(p)
     pairs.sort(key=lambda p: (-p.score, normalise_vendor(p.a.vendor), p.a.row, p.b.row))
