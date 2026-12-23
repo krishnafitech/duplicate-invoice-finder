@@ -55,6 +55,28 @@ def test_recurring_charge_with_sequential_numbers_is_not_flagged():
     assert p.score == 25 + 35 - 20 and "recurring" in p.reasons[-1]
 
 
+def test_year_sequence_numbers_match_after_dropping_zeros_of_each_part():
+    # Version 0.1.0 joined 2026 and 0045 before dropping zeros, so these did not match.
+    p = score_pair(inv("2026-0045"), inv("2026-45", d="2026-04-20"), Settings())
+    assert "same invoice number after normalising" in p.reasons and p.score >= 50
+
+
+def test_weekly_fixed_charge_and_same_day_sites_are_not_flagged():
+    # Version 0.1.0 reported every weekly pair (score 75) and every same-day pair (score 80).
+    weekly = [inv(f"INV-{5000 + w:05d}", f"2026-03-{1 + 7 * w:02d}", 900.0, row=2 + w) for w in range(4)]
+    assert find_duplicates(weekly) == []
+    sites = [inv(f"INV-{7000 + k:05d}", "2026-03-01", 12000.0, vendor="Sites", row=10 + k) for k in range(4)]
+    assert find_duplicates(sites) == []
+    assert len(find_duplicates(weekly, Settings(recurring_min=0))) > 0       # guard off: old behaviour
+
+
+def test_second_entry_of_a_recurring_invoice_is_still_found():
+    weekly = [inv(f"INV-{5000 + w:05d}", f"2026-03-{1 + 7 * w:02d}", 900.0, row=2 + w) for w in range(4)]
+    again = inv("inv 5001", "2026-03-09", 900.0, row=9)
+    pairs = find_duplicates(weekly + [again])
+    assert [(p.a.row, p.b.row) for p in pairs] == [(3, 9)] and pairs[0].score >= 85
+
+
 def test_cli_end_to_end(tmp_path):
     assert main(["scan", str(EX / "invoices.csv"), "--out", str(tmp_path)]) == 0
     with open(tmp_path / "duplicates.csv", newline="") as f:

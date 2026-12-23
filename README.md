@@ -8,8 +8,9 @@ It does not connect to any system. It reads a CSV file you prepare, for example 
 
 Every pair of invoices from the same vendor is compared. Vendor names match when they are equal after ignoring case and extra spaces.
 
-- Invoice number: the same (50 points), the same after normalising (50), or similar by a difflib ratio of 0.85 or more (25). Normalising upper-cases the number, removes spaces, dashes and other punctuation, and removes leading zeros from each run of digits, so `INV-00123` and `inv 123` match.
+- Invoice number: the same (50 points), the same after normalising (50), or similar by a difflib ratio of 0.85 or more (25). Normalising upper-cases the number, removes spaces, dashes and other punctuation, and removes leading zeros, so `INV-00123` and `inv 123` match. Numbers also match when they are the same after removing the leading zeros of each part first, so `2026-0045` and `2026-45` match.
 - Amount: the same (35) or within 1 percent (20)
+- Recurring charges: when a vendor has the same amount on 4 or more different invoice numbers (rent, a weekly service, several sites billed alike), the same amount adds no points unless the invoice numbers are also the same. Change the count with `--recurring-min` (0 turns the guard off). A second entry of a recurring invoice under its own number is still found. One keyed under a new number is not.
 - Date: the same day (20) or within 7 days (15)
 - Dates more than 25 days apart take off 20 points when the numbers are not the same, because recurring charges often have the same amount and sequential numbers
 
