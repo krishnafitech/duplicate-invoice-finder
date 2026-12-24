@@ -1,0 +1,21 @@
+vendor,invoice_number,invoice_date,amount
+Northwind Paper,INV-00123,2026-03-02,1250.00
+Northwind Paper,inv 123,2026-03-04,1250.00
+Northwind Paper,INV-00124,2026-03-16,980.40
+Northwind Paper,INV-00131,2026-04-01,2210.00
+Blue Harbor Freight,BH-7781,2026-03-05,4400.00
+Blue Harbor Freight,BH-7781,2026-03-05,4400.00
+Blue Harbor Freight,BH-7790,2026-03-20,3875.50
+Blue Harbor Freight,BH-7799,2026-04-02,3875.50
+Quarry Office Supply,QOS/2026/0451,2026-02-10,615.20
+Quarry Office Supply,QOS-2026-0415,2026-02-11,615.20
+Quarry Office Supply,QOS-2026-0460,2026-02-25,128.75
+Summit Cleaning,SC10045,2026-01-31,3000.00
+Summit Cleaning,SC10046,2026-02-28,3000.00
+Summit Cleaning,SC10047,2026-03-31,3000.00
+Lakeside Catering,LC-2209,2026-03-12,842.10
+Lakeside Catering,LC-2209A,2026-03-13,845.30
+Lakeside Catering,LC-2240,2026-04-18,1520.00
+Granite Software,GS-INV-5501,2026-01-15,12000.00
+Granite Software,GS-INV-5502,2026-04-15,12000.00
+Maple Print Works,MPW-88,2026-03-03,455.00
