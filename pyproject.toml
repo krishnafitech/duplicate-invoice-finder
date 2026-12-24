@@ -7,7 +7,7 @@ name = "duplicate-invoice-finder"
 version = "0.2.0"
 description = "Find and score likely duplicate vendor invoices in a CSV export"
 readme = "README.md"
-license = {text = "MIT"}
+license = {text = "Proprietary"}
 requires-python = ">=3.10"
 dependencies = []
 
